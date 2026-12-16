@@ -1,8 +1,23 @@
 # Đi Chung trên Vercel
 
+Ứng dụng ghi chi tiêu chung cho chuyến đi: ai trả thì ghi lại, app tự tính ai cần chuyển cho ai bao nhiêu.
+
+**Tính năng chính**
+
+- Tạo chuyến, thêm thành viên (dán nhiều tên một lúc), gửi **link mời** cho cả nhóm — không cần đăng ký tài khoản.
+- Nhập tiền nhanh kiểu Việt Nam: `150k`, `1tr2`, `2,5tr`, `150.000`, cộng dồn `50k+30k`.
+- Chia đều, chia theo phần (VD: người lớn 2 phần, trẻ em 1 phần) hoặc theo số tiền cụ thể — luôn khớp tổng tới từng đồng.
+- Tự đoán nhóm chi tiêu (ăn uống, di chuyển, chỗ ở…) từ nội dung.
+- Tab **Cân bằng**: số dư từng người và cách thanh toán ít lượt chuyển nhất; bấm **Đã trả** để ghi nhận; **Sao chép** tóm tắt để dán vào nhóm chat.
+- Chọn “Đây là tôi” để thấy ngay bạn đang nợ hay được nhận lại bao nhiêu.
+- Tự đồng bộ giữa các máy sau vài giây, báo trạng thái *Đã đồng bộ / Đang lưu / Mất kết nối*.
+- Xoá có **Hoàn tác**, xuất bảng **CSV** (mở bằng Excel/Google Sheets), hỗ trợ nhiều loại tiền, giao diện sáng/tối, tối ưu cho điện thoại.
+
 Bạn cần tài khoản GitHub và Vercel. Có thể làm toàn bộ các bước dưới đây trong trình duyệt. Bạn không cần cài phần mềm hay sửa code.
 
-## 1. Đưa bản đã giải nén lên GitHub
+## 1. Đưa mã nguồn lên GitHub
+
+> Nếu repo của bạn đã có đủ các thư mục `api`, `lib`, `public`, `scripts` thì bỏ qua bước này. **Lưu ý:** khi kéo thả trên GitHub, phải kéo cả các thư mục chứ không chỉ các file lẻ — thiếu thư mục thì Vercel sẽ deploy lỗi.
 
 1. Giải nén `di-chung-vercel.zip`.
 2. Vào [GitHub New Repository](https://github.com/new), đặt tên `di-chung-vercel`, chọn **Private**, rồi chọn **Create repository**.
@@ -33,3 +48,30 @@ Bạn cần tài khoản GitHub và Vercel. Có thể làm toàn bộ các bư�
 Bản Vercel dùng cơ sở dữ liệu riêng. Nếu đã ghi chi tiêu ở bản ChatGPT Sites, dữ liệu đó vẫn ở bản cũ. Hãy tạo chuyến mới trên Vercel hoặc chuyển dữ liệu trước khi gửi link mời.
 
 [Tài liệu Vercel về kết nối GitHub](https://vercel.com/docs/git/vercel-for-github) · [Kết nối Neon trên Vercel](https://vercel.com/marketplace/neon)
+
+## Dành cho người phát triển
+
+```
+api/        Các hàm Vercel: trips, members, expenses, health
+lib/        Kết nối CSDL (Neon), kiểm tra dữ liệu, xử lý lỗi
+public/     Giao diện (HTML/CSS/JS thuần, tương thích CSP chặt trong vercel.json)
+  js/money.js  Logic tiền: đọc số tiền, chia tiền, số dư, gợi ý thanh toán (dùng chung cho máy chủ)
+scripts/    Tạo bảng khi build, máy chủ chạy thử
+test/       Kiểm thử
+```
+
+Chạy thử trên máy với Postgres cục bộ:
+
+```bash
+npm install
+DATABASE_URL=postgres://postgres@localhost:5432/dichung DB_DRIVER=pg npm run build
+DATABASE_URL=postgres://postgres@localhost:5432/dichung DB_DRIVER=pg npm run dev
+```
+
+Kiểm thử (phần API chỉ chạy khi có `TEST_DATABASE_URL`):
+
+```bash
+TEST_DATABASE_URL=postgres://postgres@localhost:5432/dichung npm test
+```
+
+Dữ liệu nằm trong ba bảng `dc_trips`, `dc_members`, `dc_expenses`. Số tiền lưu dạng số nguyên theo đơn vị nhỏ nhất (đồng, cent). Nếu bước build chạy trước khi gắn Neon, API sẽ tự tạo bảng ở lần gọi đầu tiên.
